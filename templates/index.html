@@ -203,7 +203,7 @@
             <button onclick="triggerSearch()">Screen Name</button>
         </div>
         <div class="policy-badge">
-            🔒 Policy Enforced: Dual EU & US Watchlist Scan Enabled (60% Fuzzy Threshold)
+            🔒 Policy Enforced: Dual EU & US Watchlist Scan Enabled (85% Fuzzy Threshold)
         </div>
     </div>
 
@@ -223,7 +223,9 @@
         metaContainer.innerHTML = '';
 
         try {
-            const response = await fetch(`https://sanctions-screening-api.onrender.com/search?name=${encodeURIComponent(query)}`);
+            // CHANGE THIS LINE FROM LOCALHOST TO YOUR LIVE CLOUD LINK:
+// CHANGE THIS LINE TO MATCH YOUR ACTUAL LIVE WEBSITE URL:
+const response = await fetch(`https://globalsanctioncheck.onrender.com/search?name=${encodeURIComponent(query)}`);
             
             if (!response.ok) {
                 const errData = await response.json();
