@@ -28,7 +28,7 @@ app.add_middleware(
 CLOUD_URL = "https://ofac-test-cloudrun-277374710698.europe-west1.run.app/search"
 BEARER_TOKEN = "edc6d1cd-6003-4872-b629-140ffb4811d0"
 # Lowered to 70 to pick up partial text strings (like Nayara and other entities)
-FIXED_COMPLIANCE_THRESHOLD = 70
+FIXED_COMPLIANCE_THRESHOLD = 85
 TARGET_LISTS = ["EU", "OFAC"] 
 
 # ==============================================================================
