@@ -27,15 +27,22 @@ app.add_middleware(
 # ==============================================================================
 CLOUD_URL = "https://ofac-test-cloudrun-277374710698.europe-west1.run.app/search"
 BEARER_TOKEN = "edc6d1cd-6003-4872-b629-140ffb4811d0"
-FIXED_COMPLIANCE_THRESHOLD = 85
-TARGET_LISTS = ["EU"] 
+# Lowered to 70 to pick up partial text strings (like Nayara and other entities)
+FIXED_COMPLIANCE_THRESHOLD = 70
+TARGET_LISTS = ["EU", "OFAC"] 
 
 # ==============================================================================
-# FRONTEND INTERFACE ROUTER
+# FRONTEND INTERFACE ROUTER (WITH ANTI-CACHE LOGIC)
 # ==============================================================================
 @app.get("/", include_in_schema=False)
 def serve_dashboard_interface():
-    return FileResponse("templates/index.html")
+    """Serves the dashboard UI while actively forcing browsers not to cache it."""
+    response = FileResponse("templates/index.html")
+    # Tell the browser to revalidate and never store this layout in local memory
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    return response
 
 # ==============================================================================
 # API ENDPOINTS & ROUTING LOGIC
@@ -46,7 +53,6 @@ def api_status():
 
 @app.get("/search")
 def search_compliance_records(name: str = ""):
-    # 1. Clean up input characters thoroughly
     search_term = name.strip().replace("'", "").replace('"', "")
     
     if not search_term:
@@ -54,7 +60,6 @@ def search_compliance_records(name: str = ""):
 
     master_matches = []
 
-    # 2. Query data structures across target lists
     for list_code in TARGET_LISTS:
         payload = {
             "REFERENCE_ID": "PY-TEST-001",
@@ -69,9 +74,9 @@ def search_compliance_records(name: str = ""):
             response = requests.post(CLOUD_URL, json=payload, timeout=10)
             
             if response.status_code == 401:
-                raise HTTPException(status_code=401, detail="Invalid API Token or Token Expired.")
+                raise HTTPException(status_code=401, detail=f"Invalid Token on [{list_code}].")
             elif response.status_code == 403:
-                raise HTTPException(status_code=403, detail="Usage limits exceeded or Permission Denied.")
+                raise HTTPException(status_code=403, detail=f"Quota Limit Exceeded on [{list_code}].")
             
             if response.status_code == 200:
                 cloud_list = response.json()
@@ -82,34 +87,31 @@ def search_compliance_records(name: str = ""):
             continue
 
     # ==============================================================================
-    # THE CORE FIX: STAGE-GATE DEDUPLICATION & EXCLUSION FILTERING
+    # DEDUPLICATION & PURE TRANSPARENT STREAMING
     # ==============================================================================
     seen_records = set()
     unique_matches = []
 
-    # Hardcoded string exclusions for the query targets to cleanly match Oracle PL/SQL's NOT IN structure
-    EXCLUDED_ENTITIES = ["DEPARTMENT OF ATOMIC ENERGY"]
-
     for match in master_matches:
-        entity_name = match.get("EntityName", "").upper().strip()
-        alias_name = match.get("AliasName", "").upper().strip()
+        entity_name = str(match.get("EntityName", match.get("name", ""))).upper().strip()
+        alias_name = str(match.get("AliasName", match.get("alias", ""))).upper().strip()
+        record_id = str(match.get("EntityID", match.get("uid", match.get("ReferenceID", ""))))
         
-        # 1. Strict Exclusion Validation
-        # If the returned record represents the blocked entity, filter it out immediately.
-        if any(excl in entity_name or excl in alias_name for excl in EXCLUDED_ENTITIES):
-            continue
-
-        # 2. Extraneous Sandbox Scope Filtering
-        # Drops contextual sandbox leakage records like the Space Technology committee 
-        # that don't directly mention atomic energy components.
-        if "ATOMIC ENERGY" not in entity_name and "ATOMIC ENERGY" not in alias_name:
-            continue
-
-        # 3. Fingerprint Deduplication Unpacking
-        record_fingerprint = (match.get("EntityID"), match.get("AliasName", ""))
+        # Deduplicate using (id, name) to ensure unique UI outputs
+        record_fingerprint = (record_id, entity_name)
         if record_fingerprint not in seen_records:
             seen_records.add(record_fingerprint)
-            unique_matches.append(match)
+            
+            unique_matches.append({
+                "source": match.get("list", match.get("List", "UNKNOWN")),
+                "entity_type": match.get("Type", match.get("entity_type", "enterprise")),
+                "name": match.get("EntityName", match.get("name", entity_name)),
+                "alias": match.get("AliasName", match.get("alias", alias_name)),
+                "address": match.get("Address", "N/A"),
+                "country": match.get("Country", match.get("country", "GLOBAL")),
+                "program": match.get("Program", "Sanctions Alert"),
+                "match_score": match.get("Score", match.get("match_score", 100))
+            })
 
     return {
         "query": search_term,
