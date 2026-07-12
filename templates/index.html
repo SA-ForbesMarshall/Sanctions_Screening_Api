@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EU Sanctions Screening Dashboard</title>
-
+    <title>EU + OFAC Sanctions Screening Dashboard</title>
     <style>
         :root {
             --bg-color: #0f172a;
@@ -13,12 +12,10 @@
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
             --danger: #ef4444;
+            --success: #22c55e;
+            --border: #334155;
         }
-
-        * {
-            box-sizing: border-box;
-        }
-
+        * { box-sizing: border-box; }
         body {
             font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
             background: var(--bg-color);
@@ -26,344 +23,162 @@
             margin: 0;
             padding: 40px 20px;
         }
-
-        .container {
-            max-width: 950px;
-            margin: auto;
-        }
-
-        header {
-            text-align: center;
-            margin-bottom: 35px;
-        }
-
-        h1 {
-            margin: 0;
-            font-size: 2.5rem;
-        }
-
-        header p {
-            color: var(--text-muted);
-            margin-top: 10px;
-        }
-
+        .container { max-width: 950px; margin: auto; }
+        header { text-align: center; margin-bottom: 35px; }
+        h1 { margin: 0; font-size: 2.5rem; font-weight: 700; }
+        header p { color: var(--text-muted); margin-top: 10px; font-size: 1.05rem; }
         .search-box {
             background: var(--card-bg);
             padding: 25px;
             border-radius: 12px;
             margin-bottom: 30px;
+            box-shadow: 0 4px 20px rgba(0,0,0,.25);
         }
-
-        .input-group {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 15px;
-        }
-
+        .input-group { display: flex; gap: 10px; margin-bottom: 15px; }
         input {
-            flex: 1;
-            padding: 14px;
-            border-radius: 8px;
-            border: 1px solid #334155;
-            background: #0f172a;
-            color: white;
-            font-size: 16px;
+            flex: 1; padding: 14px; border-radius: 8px;
+            border: 1px solid var(--border); background: #0f172a;
+            color: white; font-size: 16px; outline: none;
         }
-
+        input:focus { border-color: var(--accent-color); }
         button {
-            padding: 14px 24px;
-            background: #2563eb;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: bold;
+            padding: 14px 24px; background: #2563eb; color: white;
+            border: none; border-radius: 8px; cursor: pointer;
+            font-weight: bold; transition: .2s;
         }
-
-        button:hover {
-            background: #1d4ed8;
-        }
-
+        button:hover { background: #1d4ed8; }
         .policy-badge {
-            display: inline-block;
-            background: rgba(59,130,246,.15);
-            color: #60a5fa;
-            border: 1px solid rgba(59,130,246,.3);
-            padding: 8px 12px;
-            border-radius: 6px;
-            font-size: .9rem;
+            display: inline-block; background: rgba(59,130,246,.15);
+            color: #60a5fa; border: 1px solid rgba(59,130,246,.3);
+            padding: 8px 12px; border-radius: 6px; font-size: .9rem;
         }
-
-        .meta-info {
-            margin: 20px 0;
-            color: var(--text-muted);
-            font-weight: 600;
-        }
-
-        .results-list {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-
+        .meta-info { margin: 20px 0; color: var(--text-muted); font-weight: 600; }
+        .results-list { display: flex; flex-direction: column; gap: 15px; }
         .match-card {
-            background: var(--card-bg);
-            border-left: 5px solid var(--danger);
-            padding: 20px;
-            border-radius: 8px;
-            display: flex;
-            justify-content: space-between;
-            gap: 20px;
+            background: var(--card-bg); border-left: 5px solid var(--danger);
+            padding: 20px; border-radius: 8px; display: flex;
+            justify-content: space-between; gap: 20px; transition: .2s;
         }
-
-        .profile-details {
-            flex: 1;
+        .match-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(0,0,0,.25);
         }
-
-        .profile-details h3 {
-            margin: 0 0 8px;
-        }
-
-        .alias-text {
-            color: #cbd5e1;
-            font-style: italic;
-            margin-bottom: 10px;
-        }
-
-        .tags {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 12px;
-        }
-
-        .tag {
-            background: #334155;
-            padding: 5px 10px;
-            border-radius: 5px;
-            font-size: 12px;
-        }
-
-        .id-badge {
-            min-width: 150px;
-            text-align: center;
-            border: 1px solid #3b82f6;
-            color: #60a5fa;
-            padding: 10px;
-            border-radius: 8px;
-        }
-
-        .id-label {
-            display: block;
-            color: #94a3b8;
-            font-size: 11px;
-            margin-bottom: 5px;
-            text-transform: uppercase;
-        }
-
-        .no-results {
-            background: var(--card-bg);
-            padding: 30px;
-            text-align: center;
-            border-radius: 8px;
-            color: var(--text-muted);
+        .profile-details { flex: 1; }
+        .profile-details h3 { margin: 0 0 8px; color: white; }
+        .alias-text { color: #cbd5e1; font-style: italic; margin-bottom: 10px; }
+        .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        .tag { background: #334155; padding: 5px 10px; border-radius: 5px; font-size: 12px; }
+        .id-badge { min-width: 160px; text-align: center; border: 1px solid var(--accent-color); color: #60a5fa; padding: 10px; border-radius: 8px; align-self: center; }
+        .id-label { display: block; color: #94a3b8; font-size: 11px; margin-bottom: 5px; text-transform: uppercase; letter-spacing: .5px; }
+        .no-results { background: var(--card-bg); padding: 30px; text-align: center; border-radius: 8px; color: var(--text-muted); border-left: 5px solid var(--success); }
+        .loading { text-align: center; padding: 25px; color: #60a5fa; font-weight: bold; }
+        .error { background: rgba(239,68,68,.12); color: #f87171; border: 1px solid rgba(239,68,68,.3); padding: 20px; border-radius: 8px; text-align: center; }
+        @media (max-width: 768px) {
+            body { padding: 20px 10px; }
+            .input-group { flex-direction: column; }
+            button { width: 100%; }
+            .match-card { flex-direction: column; }
+            .id-badge { width: 100%; }
+            h1 { font-size: 2rem; }
         }
     </style>
 </head>
-
 <body>
 
 <div class="container">
-
     <header>
-        <h1>EU Sanctions Screening Portal</h1>
-        <p>Real-time fuzzy screening against the EU Consolidated Sanctions List</p>
+        <h1>EU + OFAC Sanctions Screening Portal</h1>
+        <p>Real-time fuzzy screening against the EU Consolidated and OFAC Sanctions Lists</p>
     </header>
 
     <div class="search-box">
-
         <div class="input-group">
-            <input
-                id="search-input"
-                type="text"
-                placeholder="Enter entity name..."
-                onkeypress="if(event.key==='Enter') triggerSearch()"
-            >
-
+            <input id="search-input" type="text" placeholder="Enter individual or entity name..." autocomplete="off" onkeypress="if(event.key==='Enter') triggerSearch()">
             <button onclick="triggerSearch()">Search</button>
         </div>
-
-        <div class="policy-badge">
-            🔒 EU Sanctions Screening (85% Fuzzy Threshold)
-        </div>
-
+        <!-- UI Text Updated to accurately represent the backend 70% configuration parameter -->
+        <div class="policy-badge">🔒 EU + OFAC Sanctions Screening (70% Fuzzy Threshold)</div>
     </div>
 
     <div id="meta-container" class="meta-info"></div>
-
     <div id="results-container" class="results-list"></div>
-
 </div>
 
 <script>
-
 async function triggerSearch() {
-
     const query = document.getElementById("search-input").value.trim();
-
     const resultsContainer = document.getElementById("results-container");
     const metaContainer = document.getElementById("meta-container");
 
-    if (!query)
-        return;
+    if (!query) return;
 
-    resultsContainer.innerHTML =
-        '<p style="text-align:center;">🔍 Screening against the EU sanctions list...</p>';
-
+    resultsContainer.innerHTML = `<div class="loading">🔍 Screening against the EU and OFAC sanctions lists...</div>`;
     metaContainer.innerHTML = "";
 
     try {
-
-        const response =
-            await fetch(`https://globalsanctioncheck.onrender.com/search?name=${encodeURIComponent(query)}`);
+        // Changed to use a relative route structure to allow deployment to custom domains
+        const response = await fetch(`/search?name=${encodeURIComponent(query)}`);
 
         if (!response.ok) {
-
             const err = await response.json();
-
-            resultsContainer.innerHTML =
-                `<div class="no-results" style="color:#ef4444">
-                    ❌ ${err.detail || "Request failed"}
-                </div>`;
-
+            resultsContainer.innerHTML = `<div class="error">❌ ${err.detail || "Request failed"}</div>`;
             return;
         }
 
-        // Backend now returns the Cloud API response directly.
-        const finalMatches = await response.json();
+        const dataPayload = await response.json();
+        const totalMatchesCount = dataPayload.count || 0;
+        const matchesArray = dataPayload.matches || [];
 
-        metaContainer.innerHTML =
-            `Found ${Array.isArray(finalMatches) ? finalMatches.length : 0} matching record(s) for "<b>${query}</b>"`;
+        metaContainer.innerHTML = `Found <b>${totalMatchesCount}</b> matching record(s) for "<b>${query}</b>"`;
 
-        if (!Array.isArray(finalMatches) || finalMatches.length === 0) {
-
-            resultsContainer.innerHTML =
-                `<div class="no-results">
-                    ✅ No matching sanctions records were found.
-                </div>`;
-
+        if (matchesArray.length === 0) {
+            resultsContainer.innerHTML = `
+                <div class="no-results">
+                    ✅ Clear Record: No sanctions flags found exceeding match criteria.
+                </div>
+            `;
             return;
         }
 
-        resultsContainer.innerHTML = finalMatches.map(item => {
-
-            const entityName =
-                item.EntityName ||
-                item.name ||
-                "Unknown Entity";
-
-            const aliasName =
-                item.AliasName ||
-                item.alias ||
-                "";
-
-            const source =
-                item.List ||
-                item.list ||
-                "EU";
-
-            const country =
-                item.Country ||
-                item.country ||
-                "Unknown";
-
-            const entityType =
-                item.Type ||
-                item.entity_type ||
-                "Entity";
-
-            const entityId =
-                item.EntityID ||
-                item.ReferenceID ||
-                "N/A";
-
-            const address =
-                item.Address ||
-                item.Address1 ||
-                [
-                    item.Address1,
-                    item.Address2,
-                    item.City,
-                    item.State,
-                    item.Country
-                ].filter(Boolean).join(", ");
+        resultsContainer.innerHTML = matchesArray.map(item => {
+            const entityName = item.EntityName || item.name || item.Name || "Unknown Entity";
+            const aliasName = item.AliasName || item.alias || item.Alias || "";
+            const source = item.List || item.list || item.Source || item.source || "EU / OFAC";
+            const country = item.Country || item.country || "Global";
+            const entityType = item.Type || item.entity_type || item.EntityType || "Enterprise";
+            const entityId = item.EntityID || item.uid || item.ReferenceID || "N/A";
+            
+            let address = item.Address || "N/A";
+            if (!item.Address && (item.Address1 || item.City)) {
+                address = [item.Address1, item.Address2, item.City, item.State, item.Country].filter(Boolean).join(", ");
+            }
 
             return `
-
-            <div class="match-card">
-
-                <div class="profile-details">
-
-                    <h3>${entityName}</h3>
-
-                    ${
-                        aliasName && aliasName !== entityName
-                        ? `<div class="alias-text">
-                                Alias: ${aliasName}
-                           </div>`
-                        : ""
-                    }
-
-                    <div class="tags">
-
-                        <span class="tag">📋 ${source}</span>
-
-                        <span class="tag">🌍 ${country}</span>
-
-                        <span class="tag">🏢 ${entityType}</span>
-
-                        ${
-                            address
-                            ? `<span class="tag">📍 ${address}</span>`
-                            : ""
-                        }
-
+                <div class="match-card">
+                    <div class="profile-details">
+                        <h3>${entityName}</h3>
+                        ${aliasName && aliasName !== entityName ? `<div class="alias-text">Alias: ${aliasName}</div>` : ""}
+                        <div class="tags">
+                            <span class="tag">📋 ${source}</span>
+                            <span class="tag">🌍 ${country}</span>
+                            <span class="tag">🏢 ${entityType}</span>
+                            <span class="tag">📍 ${address}</span>
+                        </div>
                     </div>
-
+                    <div class="id-badge">
+                        <span class="id-label">Reference ID</span>
+                        ${entityId}
+                    </div>
                 </div>
-
-                <div class="id-badge">
-
-                    <span class="id-label">
-                        Reference ID
-                    </span>
-
-                    ${entityId}
-
-                </div>
-
-            </div>
-
             `;
-
         }).join("");
 
-    }
-
-    catch (error) {
-
+    } catch (error) {
         console.error(error);
-
-        resultsContainer.innerHTML =
-            `<div class="no-results" style="color:#ef4444">
-                ❌ Unable to reach the sanctions screening service.
-            </div>`;
-
+        resultsContainer.innerHTML = `<div class="error">❌ Unable to reach the sanctions screening service.</div>`;
+        metaContainer.innerHTML = "";
     }
-
 }
-
 </script>
-
 </body>
 </html>
